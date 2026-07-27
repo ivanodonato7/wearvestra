@@ -463,7 +463,13 @@ Build 3 coordinated outfits for someone who does not know how to dress. Each nee
       return {
         statusCode: 502,
         headers,
-        body: JSON.stringify({ error: `Need ${want} coordinated outfits with whyThisWorks, got ${outfits.length}` }),
+        body: JSON.stringify({
+          error: `Need ${want} coordinated outfits with whyThisWorks, got ${outfits.length}`,
+          // Still return hybrid meta so thin-catalog Serper backfill is observable on partial failures
+          webProducts: Object.keys(webProducts).length ? webProducts : undefined,
+          hybridSearch: webMeta,
+          outfits,
+        }),
       };
     }
 
