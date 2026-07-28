@@ -21,38 +21,38 @@ import {
   BONUS_ACCESSORY_FAMILIES,
 } from "./outfitAssembly.js";
 
-const FORMAL_OCCASIONS = new Set(["wedding", "funeral", "event", "work"]);
-const ACTIVE_OCCASIONS = new Set(["active"]);
+const FORMAL_OCCASIONS = new Set(["wedding", "black-tie", "business"]);
+const ACTIVE_OCCASIONS = new Set([]); // reserved — resort covers easy/active-leaning asks
 
 function templatesFor(occasions) {
   const o = new Set(occasions || []);
   // Floor always: shirt + trouser + shoe + belt. Blazer/sunglasses are optional extras.
-  if (o.has("active")) {
-    return [
-      ["shirt", "trouser", "shoe", "belt"],
-      ["shirt", "trouser", "shoe", "belt"],
-      ["shirt", "trouser", "shoe", "belt"],
-    ];
-  }
-  if (o.has("wedding") || o.has("funeral") || o.has("event")) {
+  if (o.has("black-tie") || o.has("wedding")) {
     return [
       ["blazer", "shirt", "trouser", "shoe", "belt"],
       ["blazer", "shirt", "trouser", "shoe", "belt"],
       ["blazer", "shirt", "trouser", "shoe", "belt"],
     ];
   }
-  if (o.has("work")) {
+  if (o.has("business")) {
     return [
       ["blazer", "shirt", "trouser", "shoe", "belt"],
       ["blazer", "shirt", "trouser", "shoe", "belt"],
       ["shirt", "trouser", "shoe", "belt"],
     ];
   }
-  if (o.has("dinner") || o.has("sexy")) {
+  if (o.has("clubbing")) {
     return [
       ["blazer", "shirt", "trouser", "shoe", "belt"],
-      ["shirt", "trouser", "shoe", "belt"],
+      ["shirt", "trouser", "shoe", "belt", "sunglasses"],
       ["blazer", "shirt", "trouser", "shoe", "belt", "sunglasses"],
+    ];
+  }
+  if (o.has("resort")) {
+    return [
+      ["shirt", "trouser", "shoe", "belt"],
+      ["shirt", "trouser", "shoe", "belt", "sunglasses"],
+      ["blazer", "shirt", "trouser", "shoe", "belt"],
     ];
   }
   return [
@@ -171,10 +171,10 @@ function validateOutfit(items, target, occasions) {
   for (const it of items) byFam[it.family] = it;
   const formalish = FORMAL_OCCASIONS.has(occasions[0])
     || occasions.includes("wedding")
-    || occasions.includes("funeral")
-    || occasions.includes("work");
-  // Suits are often all-fitted — allow that for formal/work. Still block all-loose.
-  if (!ACTIVE_OCCASIONS.has(occasions[0]) && !occasions.includes("street")) {
+    || occasions.includes("black-tie")
+    || occasions.includes("business");
+  // Suits are often all-fitted — allow that for formal/business. Still block all-loose.
+  if (!ACTIVE_OCCASIONS.has(occasions[0]) && !occasions.includes("resort")) {
     const bal = cutsBalance(byFam);
     if (!bal.ok && !(formalish && bal.reason === "all-fitted")) {
       return { ok: false, reason: bal.reason };
@@ -186,10 +186,10 @@ function validateOutfit(items, target, occasions) {
       return { ok: false, reason: "casual-in-formal" };
     }
   }
-  if (ACTIVE_OCCASIONS.has(occasions[0])) {
+  if (occasions.includes("resort") && occasions[0] === "resort") {
     const blob = items.map((i) => i.name).join(" ");
-    if (/\b(holster|safety|steel\s*toe|brogue|blazer|suit\b|dress\s*shoe)\b/i.test(blob)) {
-      return { ok: false, reason: "wrong-for-gym" };
+    if (/\b(tuxedo|black\s*tie|morning\s*coat|safety|steel\s*toe)\b/i.test(blob)) {
+      return { ok: false, reason: "wrong-for-resort" };
     }
   }
   return { ok: true, stats };
@@ -224,8 +224,8 @@ export function composeCoordinatedOutfits(prompt, profile = {}, count = 3) {
       let allowAccent = true;
       const formalish = FORMAL_OCCASIONS.has(occasions[0])
         || occasions.includes("wedding")
-        || occasions.includes("funeral")
-        || occasions.includes("work");
+        || occasions.includes("black-tie")
+        || occasions.includes("business");
 
       for (const fam of families) {
         const item = pickCoordinated(fam, {

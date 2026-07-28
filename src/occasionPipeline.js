@@ -38,31 +38,27 @@ export function familyOfKey(key) {
  * Mirrors the high-scoring recipe silhouettes per occasion band.
  */
 const OCCASION_FAMILY_TEMPLATES = {
+  "black-tie": [
+    ["blazer", "shirt", "trouser", "shoe", "belt"],
+    ["blazer", "shirt", "trouser", "shoe", "belt"],
+    ["blazer", "shirt", "trouser", "shoe", "belt"],
+  ],
   wedding: [
     ["blazer", "shirt", "trouser", "shoe", "belt"],
     ["blazer", "shirt", "trouser", "shoe", "belt"],
     ["blazer", "shirt", "trouser", "shoe", "belt", "scarf"],
   ],
-  funeral: [
-    ["blazer", "shirt", "trouser", "shoe", "belt"],
-    ["blazer", "shirt", "trouser", "shoe", "belt"],
-  ],
-  work: [
+  business: [
     ["blazer", "shirt", "trouser", "shoe", "belt"],
     ["blazer", "shirt", "trouser", "shoe", "belt"],
     ["shirt", "trouser", "shoe", "belt"],
   ],
-  dinner: [
+  clubbing: [
     ["blazer", "shirt", "trouser", "shoe", "belt"],
-    ["shirt", "trouser", "shoe", "belt"],
-    ["blazer", "shirt", "trouser", "shoe", "belt", "scarf"],
+    ["shirt", "trouser", "shoe", "belt", "sunglasses"],
+    ["blazer", "shirt", "trouser", "shoe", "belt", "sunglasses"],
   ],
-  active: [
-    ["shirt", "trouser", "shoe", "belt"],
-    ["shirt", "trouser", "shoe", "belt"],
-    ["shirt", "trouser", "shoe", "belt"],
-  ],
-  weekend: [
+  resort: [
     ["shirt", "trouser", "shoe", "belt"],
     ["shirt", "trouser", "shoe", "belt", "sunglasses"],
     ["blazer", "shirt", "trouser", "shoe", "belt"],
@@ -76,16 +72,17 @@ const OCCASION_FAMILY_TEMPLATES = {
 
 function templatesForPrompt(prompt, occasions) {
   const o = new Set(occasions || []);
-  if (o.has("active")) return OCCASION_FAMILY_TEMPLATES.active;
-  if (o.has("wedding") || o.has("event")) return OCCASION_FAMILY_TEMPLATES.wedding;
-  if (o.has("funeral")) return OCCASION_FAMILY_TEMPLATES.funeral;
-  if (o.has("work")) return OCCASION_FAMILY_TEMPLATES.work;
-  if (o.has("dinner") || o.has("sexy")) return OCCASION_FAMILY_TEMPLATES.dinner;
-  if (o.has("weekend") || o.has("everyday") || o.has("street")) return OCCASION_FAMILY_TEMPLATES.weekend;
+  if (o.has("black-tie")) return OCCASION_FAMILY_TEMPLATES["black-tie"];
+  if (o.has("wedding")) return OCCASION_FAMILY_TEMPLATES.wedding;
+  if (o.has("business")) return OCCASION_FAMILY_TEMPLATES.business;
+  if (o.has("clubbing")) return OCCASION_FAMILY_TEMPLATES.clubbing;
+  if (o.has("resort")) return OCCASION_FAMILY_TEMPLATES.resort;
   const target = occasionFormalityTarget(prompt, occasions);
-  if (target.label === "formal" || target.label === "formal-dark") return OCCASION_FAMILY_TEMPLATES.wedding;
-  if (target.label === "active") return OCCASION_FAMILY_TEMPLATES.active;
-  if (target.label === "smart") return OCCASION_FAMILY_TEMPLATES.work;
+  if (target.occasion && OCCASION_FAMILY_TEMPLATES[target.occasion]) {
+    return OCCASION_FAMILY_TEMPLATES[target.occasion];
+  }
+  if (target.label === "black-tie" || target.label === "formal") return OCCASION_FAMILY_TEMPLATES.wedding;
+  if (target.label === "casual") return OCCASION_FAMILY_TEMPLATES.resort;
   return OCCASION_FAMILY_TEMPLATES.default;
 }
 

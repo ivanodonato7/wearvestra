@@ -1,6 +1,9 @@
 /**
  * Formality scoring from real product text (name / category / description).
  * Used so wedding ≠ cargo pants and gym ≠ blazers once the Awin feed is live.
+ *
+ * Product enrichment still uses casual / smart-casual / formal / black-tie labels;
+ * occasionFormalityTarget maps those bands onto Vestra's 5 occasions.
  */
 
 const FORMAL_POS = [
@@ -16,7 +19,6 @@ const FORMAL_POS = [
 const FORMAL_NEG = [
   [/\b(cargo|camo|combat|holster|tactical|work\s*trouser|painter|dungaree)\b/i, 45],
   [/\b(jogger|sweatpants?|hoodie|tracksuit|track\s*pant|gym|athletic|performance|training)\b/i, 42],
-  // shorts / trainers — but NOT "short sleeve" or "short suit" (tailoring cut)
   [/\b((?:cargo|chino|denim|athletic|gym|swim|board)\s+)?shorts\b/i, 35],
   [/\b(flip\s*flop|sandal|slider|trainer|sneaker|runner)\b/i, 35],
   [/\b(jean|denim|ripped|distressed)\b/i, 18],
@@ -35,6 +37,14 @@ const ACTIVE_NEG = [
   [/\b(tuxedo|suit|blazer|dress\s*shoe|oxford|derby|loafer|tie|wingtip|monk)\b/i, 45],
   [/\b(formal|wedding|prom|seersucker)\b/i, 35],
 ];
+
+/** How enrichment formality labels sit on the 0–100 scale. */
+export const FORMALITY_TAG_SCORES = {
+  casual: 28,
+  "smart-casual": 55,
+  formal: 80,
+  "black-tie": 95,
+};
 
 export function itemTextBlob(item = {}) {
   return [
@@ -65,14 +75,11 @@ export function formalityScore(item) {
   let score = 48;
   score += applyRules(text, FORMAL_POS);
   score -= applyRules(text, FORMAL_NEG);
-  // Activewear pulls down unless it's clearly formal
   const activePull = applyRules(text, ACTIVE_POS) - applyRules(text, ACTIVE_NEG);
   if (activePull > 0) score -= Math.min(35, activePull);
 
-  // Family baselines
   const fam = item.family || item.type;
   if (fam === "blazer") score += 8;
-  // Soft shells / fleece are casual even when family=blazer from "jacket"
   if (fam === "blazer" && /\b(fleece|synchilla|track\s*jacket|puffer|windbreaker|softshell|hoodie|sweat|rain\s*jacket|anorak)\b/i.test(text)) {
     score -= 45;
   }
@@ -88,61 +95,40 @@ export function formalityScore(item) {
   return Math.max(0, Math.min(100, score));
 }
 
+/** Band labels align with enrichment tags where possible. */
 export function formalityBand(score) {
+  if (score >= 88) return "black-tie";
   if (score >= 72) return "formal";
-  if (score >= 55) return "smart";
+  if (score >= 48) return "smart-casual";
   if (score >= 35) return "casual";
   return "active";
 }
 
 /**
- * Target formality window for a prompt / detected occasions.
- * Returns { min, max, prefer, label, hardBan }.
+ * Target formality window for Vestra's 5 occasions.
+ *
+ * Formality-tag mapping:
+ *   black-tie  → Black Tie (prefer ~95)
+ *   formal     → Wedding / Business upper band
+ *   smart-casual → Clubbing / Business / Resort upper
+ *   casual     → Resort
  */
 export function occasionFormalityTarget(prompt = "", occasions = []) {
   const p = String(prompt || "").toLowerCase();
   const o = new Set(occasions || []);
 
+  // Black Tie first — more specific than Wedding
   if (
-    o.has("active")
-    || /\b(gym|workout|athletic|run|sport|exercise|training)\b/.test(p)
+    o.has("black-tie")
+    || /\b(black[\s-]?tie|gala|tuxedo|tux|white\s*tie)\b/.test(p)
   ) {
     return {
-      min: 0,
-      max: 40,
-      prefer: 18,
-      label: "active",
-      hardBan: /\b(tuxedo|suit\b|blazer|sport\s*coat|dress\s*shoe|oxford|derby|loafer|wingtip|monk|tie|waistcoat|formal|wedding|prom|holster|safety\s*shoe|steel\s*toe|brogue)\b/i,
-      requireOuter: false,
-      forbidOuter: true,
-    };
-  }
-
-  if (
-    o.has("wedding")
-    || /\b(wedding|black\s*tie|gala|ceremony|tuxedo|tux)\b/.test(p)
-  ) {
-    return {
-      min: 68,
+      min: 80,
       max: 100,
-      prefer: 82,
-      label: "formal",
-      hardBan: /\b(cargo|camo|combat|jogger|sweatpants?|hoodie|gym|athletic|sneaker|trainer|shorts\b|jean|denim|glove|tool|sock)\b/i,
-      requireOuter: true,
-      forbidOuter: false,
-    };
-  }
-
-  if (
-    o.has("funeral")
-    || /\b(funeral|memorial|wake|mourning|bereavement)\b/.test(p)
-  ) {
-    return {
-      min: 70,
-      max: 100,
-      prefer: 80,
-      label: "formal-dark",
-      hardBan: /\b(cargo|camo|jogger|sweatpants?|hoodie|gym|sneaker|shorts\b|neon|bright|red\s*suit|prom|sock|jean|denim|seersucker)\b/i,
+      prefer: FORMALITY_TAG_SCORES["black-tie"],
+      label: "black-tie",
+      occasion: "black-tie",
+      hardBan: /\b(cargo|camo|jogger|sweatpants?|hoodie|gym|athletic|sneaker|trainer|shorts\b|jean|denim|polo|tee|t-shirt|chino\b|loafer)\b/i,
       requireOuter: true,
       preferDark: true,
       forbidOuter: false,
@@ -150,59 +136,76 @@ export function occasionFormalityTarget(prompt = "", occasions = []) {
   }
 
   if (
-    o.has("work")
-    || /\b(interview|job\s*interview|office|meeting|client|work\s*dinner|business)\b/.test(p)
+    o.has("wedding")
+    || /\b(wedding|ceremony|boda|mariage)\b/.test(p)
   ) {
     return {
-      min: 58,
-      max: 92,
-      prefer: 72,
-      label: "smart",
-      hardBan: /\b(cargo|camo|jogger|sweatpants?|hoodie|gym|sneaker|shorts\b|ripped|distressed|glove|sock)\b/i,
+      min: 68,
+      max: 100,
+      prefer: FORMALITY_TAG_SCORES.formal,
+      label: "formal",
+      occasion: "wedding",
+      hardBan: /\b(cargo|camo|combat|jogger|sweatpants?|hoodie|gym|athletic|sneaker|trainer|shorts\b|jean|denim|glove|tool|sock)\b/i,
       requireOuter: true,
       forbidOuter: false,
     };
   }
 
   if (
-    o.has("sexy")
-    || o.has("dinner")
-    || /\b(first\s*date|date\s*night|night\s*out|evening|restaurant)\b/.test(p)
+    o.has("business")
+    || /\b(interview|job\s*interview|office|meeting|client|business|work\s*dinner|corporate|boardroom)\b/.test(p)
+  ) {
+    return {
+      min: 58,
+      max: 92,
+      prefer: 72,
+      label: "smart-casual",
+      occasion: "business",
+      hardBan: /\b(cargo|camo|jogger|sweatpants?|hoodie|gym|sneaker|shorts\b|ripped|distressed|glove|sock|sequin|party)\b/i,
+      requireOuter: true,
+      forbidOuter: false,
+    };
+  }
+
+  if (
+    o.has("clubbing")
+    || /\b(club|clubbing|night\s*out|nightlife|party|sexy|seductive|date\s*night|first\s*date)\b/.test(p)
   ) {
     return {
       min: 48,
       max: 88,
-      prefer: 68,
-      label: "smart-evening",
-      hardBan: /\b(cargo|camo|jogger|sweatpants?|hoodie|gym|shorts\b|glove|tool|hi[- ]?vis|sock)\b/i,
+      prefer: 65,
+      label: "smart-casual",
+      occasion: "clubbing",
+      hardBan: /\b(cargo|camo|jogger|sweatpants?|hoodie|gym|shorts\b|glove|tool|hi[- ]?vis|sock|tuxedo|morning\s*coat)\b/i,
       requireOuter: false,
       forbidOuter: false,
     };
   }
 
   if (
-    o.has("weekend")
-    || o.has("everyday")
-    || o.has("street")
-    || /\b(weekend|casual|brunch|everyday|nothing\s*fussy|chill)\b/.test(p)
+    o.has("resort")
+    || /\b(resort|vacation|holiday|beach|linen|weekend|brunch|casual|everyday|nothing\s*fussy|travel|pool|cruise)\b/.test(p)
   ) {
     return {
       min: 20,
       max: 62,
-      prefer: 40,
+      prefer: FORMALITY_TAG_SCORES.casual + 12,
       label: "casual",
-      hardBan: /\b(tuxedo|black\s*tie|morning\s*coat|ball\s*gown)\b/i,
+      occasion: "resort",
+      hardBan: /\b(tuxedo|black\s*tie|morning\s*coat|ball\s*gown|safety\s*shoe|steel\s*toe)\b/i,
       requireOuter: false,
       forbidOuter: false,
     };
   }
 
-  // Default: smart-casual band
+  // Default: Business-leaning smart-casual
   return {
-    min: 35,
-    max: 75,
-    prefer: 55,
+    min: 40,
+    max: 78,
+    prefer: FORMALITY_TAG_SCORES["smart-casual"],
     label: "smart-casual",
+    occasion: "business",
     hardBan: /\b(cargo\s*short|glove|hi[- ]?vis|safety)\b/i,
     requireOuter: false,
     forbidOuter: false,
