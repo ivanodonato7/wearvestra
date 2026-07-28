@@ -18,7 +18,7 @@ const FALLBACK = "/heroes/occasions/business.jpg";
 
 /**
  * Resolve which occasion hero to show for a look.
- * Prefers explicit occasion id / slug, then prompt detection.
+ * Prefers prompt detection (so cards match the user's ask), then explicit id / list.
  */
 export function resolveOccasionHeroId({
   occasion = null,
@@ -26,19 +26,20 @@ export function resolveOccasionHeroId({
   prompt = "",
   detectOccasions,
 } = {}) {
-  const direct = String(occasion || "").toLowerCase().replace(/\s+/g, "-");
-  if (OCCASION_HERO_PHOTOS[direct]) return direct;
-
-  const fromList = (occasions || []).map((o) => String(o).toLowerCase().replace(/\s+/g, "-"));
-  for (const id of ["black-tie", "wedding", "clubbing", "business", "resort"]) {
-    if (fromList.includes(id)) return id;
-  }
-
-  if (typeof detectOccasions === "function") {
+  // Prefer prompt detection when available so look cards follow the user's ask.
+  if (typeof detectOccasions === "function" && String(prompt || "").trim()) {
     const hits = detectOccasions(prompt) || [];
     for (const id of ["black-tie", "wedding", "clubbing", "business", "resort"]) {
       if (hits.includes(id)) return id;
     }
+  }
+
+  const direct = String(occasion || "").toLowerCase().replace(/\s+/g, "-");
+  if (OCCASION_HERO_PHOTOS[direct]) return direct;
+
+  const fromList = (occasions || []).map((e) => String(e).toLowerCase().replace(/\s+/g, "-"));
+  for (const id of ["black-tie", "wedding", "clubbing", "business", "resort"]) {
+    if (fromList.includes(id)) return id;
   }
 
   const tokens = [occasion, ...(occasions || []), prompt].filter(Boolean).join(" ").toLowerCase();

@@ -51,22 +51,32 @@ for (const row of PROMPTS) {
   await input.fill(row.text);
   await page.locator(".home-ask-row button").first().click();
   await page.locator('[data-testid="outfit-card"]').first().waitFor({ timeout: 60000 });
-  await page.waitForTimeout(800);
+  // Prefer a card whose hero matches this prompt (avoids stale prior look in chat).
+  const matchingHero = page.locator(`[data-testid="outfit-hero"][data-occasion="${row.id}"]`).first();
+  try {
+    await matchingHero.waitFor({ timeout: 20000 });
+  } catch {
+    /* fall through — report will capture mismatch */
+  }
+  await page.waitForTimeout(400);
 
-  const card = page.locator('[data-testid="outfit-card"]').first();
+  const card = matchingHero.locator("xpath=ancestor::*[@data-testid='outfit-card'][1]");
   const hero = card.locator('[data-testid="outfit-hero"]');
-  const heroOcc = await hero.getAttribute("data-occasion");
-  const heroFile = await hero.getAttribute("data-hero-file");
-  const list = card.locator('[data-testid="item-list"]');
+  const heroOcc = await hero.getAttribute("data-occasion").catch(() => null)
+    || await page.locator('[data-testid="outfit-hero"]').first().getAttribute("data-occasion");
+  const heroFile = await hero.getAttribute("data-hero-file").catch(() => null)
+    || await page.locator('[data-testid="outfit-hero"]').first().getAttribute("data-hero-file");
+  const targetCard = (await card.count()) ? card : page.locator('[data-testid="outfit-card"]').first();
+  const list = targetCard.locator('[data-testid="item-list"]');
   const listVisibleBefore = await list.isVisible().catch(() => false);
-  const shopBtn = card.locator('[data-testid="shop-the-look"]');
+  const shopBtn = targetCard.locator('[data-testid="shop-the-look"]');
 
-  await card.screenshot({ path: path.join(OUT, `occasion-${row.id}-hero.png`) });
+  await targetCard.screenshot({ path: path.join(OUT, `occasion-${row.id}-hero.png`) });
   await shopBtn.click();
   await page.waitForTimeout(600);
   const listVisibleAfter = await list.isVisible();
-  const itemRows = await card.locator(".item-row").count();
-  await card.screenshot({ path: path.join(OUT, `occasion-${row.id}-shop.png`) });
+  const itemRows = await targetCard.locator(".item-row").count();
+  await targetCard.screenshot({ path: path.join(OUT, `occasion-${row.id}-shop.png`) });
 
   const entry = {
     id: row.id,
