@@ -23,11 +23,11 @@ STYLIST RULES (hard — never break)
 1) FORMALITY MUST MATCH ACROSS EVERY PIECE
    Read each product's formality (0=active → 100=black-tie), formalityBand, and name.
    Every piece in an outfit must sit in the SAME formality band for the occasion.
-   - Wedding / funeral / black-tie: ONLY tailored / dress pieces (blazer or suit jacket, dress shirt, dress trousers/chinos, dress shoes). NEVER cargo, joggers, gym shorts, hoodies, sneakers, ripped denim, novelty tees.
-   - Job interview / office: smart business (blazer preferred + dress shirt or sharp knit + chinos/trousers + dress shoes). No cargo, gym, sneakers.
-   - First date / dinner: smart-evening (polished; blazer or elevated knit OK). No gym gear, cargo, athletic shorts.
-   - Gym / workout: ONLY active/athleisure (hoodie/tee, joggers/shorts, sneakers). NEVER blazer, suit, dress shoes, loafers.
-   - Weekend casual: easy everyday. No tuxedo / black-tie / shiny patent prom shoes.
+   - Wedding: ONLY tailored / dress pieces (blazer or suit jacket, dress shirt, dress trousers/chinos, dress shoes). NEVER cargo, joggers, gym shorts, hoodies, sneakers, ripped denim, novelty tees.
+   - Black Tie: tuxedo / dinner jacket territory — strict formal only. Prefer black/navy; no chinos, loafers-as-casual, or street pieces.
+   - Business: smart business (blazer preferred + dress shirt or sharp knit + chinos/trousers + dress shoes). No cargo, gym, sneakers.
+   - Clubbing: smart-evening (polished; blazer or elevated knit OK). No gym gear, cargo, athletic shorts.
+   - Resort: easy elevated leisure / travel. No tuxedo / black-tie / shiny patent prom shoes.
    If formalityTarget is provided, stay inside that window for EVERY item.
 
 2) COLOR COORDINATION (max 2–3 main colors)

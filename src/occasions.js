@@ -1,17 +1,60 @@
-/** Shared occasion keyword detection for stylist + coordinator. */
+/** Canonical Vestra occasions — keep this list as the single source of truth. */
 
+export const OCCASION_IDS = ["wedding", "clubbing", "business", "black-tie", "resort"];
+
+/** Display labels used in onboarding / chips (English). */
+export const OCCASION_LABELS = {
+  wedding: "Wedding",
+  clubbing: "Clubbing",
+  business: "Business",
+  "black-tie": "Black Tie",
+  resort: "Resort",
+};
+
+/**
+ * Keyword detection for free-text prompts and chips.
+ * Order in OCCASION_KEYWORDS does not matter; formality windows resolve conflicts.
+ */
 export const OCCASION_KEYWORDS = [
-  { id: "wedding", keys: ["wedding", "formal", "gala", "black tie", "ceremony", "boda", "mariage", "formel"] },
-  { id: "funeral", keys: ["funeral", "memorial", "wake", "mourning", "bereavement", "entierro", "funérailles"] },
-  { id: "dinner", keys: ["dinner", "date night", "first date", "evening", "restaurant", "cena", "dîner", "soirée", "rendez-vous"] },
-  { id: "work", keys: ["work", "office", "meeting", "client", "interview", "job interview", "trabajo", "bureau", "réunion"] },
-  { id: "travel", keys: ["travel", "airport", "trip", "flight", "viaje", "voyage", "avion"] },
-  { id: "weekend", keys: ["weekend", "casual", "brunch", "weekend casual", "fin de semana", "week-end"] },
-  { id: "event", keys: ["event", "party", "celebration", "cocktail", "evento", "fête"] },
-  { id: "everyday", keys: ["everyday", "daily", "nothing fussy", "diario", "quotidien"] },
-  { id: "street", keys: ["streetwear", "street", "urban", "hype", "sneaker", "urbano"] },
-  { id: "active", keys: ["gym", "workout", "athletic", "run", "sport", "ejercicio", "sportif", "active"] },
-  { id: "sexy", keys: ["sexy", "seductive", "club", "night out", "noche sexy", "soirée sexy"] },
+  {
+    id: "black-tie",
+    keys: [
+      "black tie", "black-tie", "blacktie", "gala", "tuxedo", "tux",
+      "white tie", "opera", "corbata negra", "smoking", "cravate noire",
+    ],
+  },
+  {
+    id: "wedding",
+    keys: [
+      "wedding", "ceremony", "bride", "groom", "boda", "mariage",
+      "nuptial", "reception formal",
+    ],
+  },
+  {
+    id: "clubbing",
+    keys: [
+      "clubbing", "club", "nightclub", "night out", "nightlife", "party",
+      "sexy", "seductive", "dance", "disco", "noche", "soirée", "boîte",
+      "date night", "first date", "evening out",
+    ],
+  },
+  {
+    id: "business",
+    keys: [
+      "business", "work", "office", "meeting", "client", "interview",
+      "job interview", "boardroom", "corporate", "trabajo", "bureau",
+      "réunion", "entretien",
+    ],
+  },
+  {
+    id: "resort",
+    keys: [
+      "resort", "vacation", "holiday", "beach", "linen", "travel",
+      "weekend", "brunch", "casual", "everyday", "nothing fussy",
+      "pool", "cruise", "vacaciones", "vacances", "playa", "plage",
+      "fin de semana", "week-end", "diario", "quotidien",
+    ],
+  },
 ];
 
 export function detectOccasions(text) {
@@ -26,4 +69,31 @@ export function detectOccasions(text) {
     })) hits.push(row.id);
   }
   return hits;
+}
+
+/** Map onboarding labels (new + legacy) → canonical occasion ids. */
+export function labelToOccasionId(label) {
+  const raw = String(label || "").trim();
+  const lower = raw.toLowerCase();
+  const map = {
+    Wedding: "wedding",
+    Clubbing: "clubbing",
+    Business: "business",
+    "Black Tie": "black-tie",
+    Resort: "resort",
+    // Legacy onboarding labels
+    Work: "business",
+    "Date nights": "clubbing",
+    Travel: "resort",
+    "Events & celebrations": "wedding",
+    "Everyday, just want to feel put together": "resort",
+  };
+  if (map[raw]) return map[raw];
+  if (OCCASION_IDS.includes(lower)) return lower;
+  if (lower === "black tie" || lower === "black-tie") return "black-tie";
+  return null;
+}
+
+export function profileOccasionIds(profile) {
+  return [...new Set((profile?.occasions || []).map(labelToOccasionId).filter(Boolean))];
 }

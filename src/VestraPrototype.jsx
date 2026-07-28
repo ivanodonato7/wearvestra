@@ -27,7 +27,8 @@ import {
   PRO_STYLIST_SOFT_LIMIT,
 } from "./billingApi";
 import { pickHomeHeroPhoto } from "./homeHeroPhotos";
-import { pickOutfitHeroPhoto } from "./outfitHeroPhotos";
+import { occasionHeroSrc, resolveOccasionHeroId } from "./occasionHeroes";
+import { profileOccasionIds as profileOccasionIdsShared } from "./occasions";
 import {
   CATALOG,
   ITEM_FAMILY_VARIANTS,
@@ -124,11 +125,11 @@ const UI = {
     step3Title: "Let's talk color.", step3Prompt: "Which of these do you find yourself reaching for? Pick a few.",
     step4Title: "Every stylist should respect your budget.", step4Prompt: "For a typical piece, where are you most comfortable?",
     step5Title: "What do you find yourself dressing for most?", step5Prompt: "Pick all that fit — photos help.",
-    occWorkDesc: "Office days, meetings, and looking sharp at work.",
-    occDateDesc: "Dinner out, evenings, and dressing up a little.",
-    occTravelDesc: "Trips, airports, and outfits that move with you.",
-    occEventsDesc: "Weddings, parties, and celebrations that call for polish.",
-    occEverydayDesc: "Regular days when you just want to feel put together.",
+    occWeddingDesc: "Ceremonies and celebrations that call for tailored polish.",
+    occClubbingDesc: "Nights out, parties, and looks with presence.",
+    occBusinessDesc: "Office days, meetings, and client-ready polish.",
+    occBlackTieDesc: "Galas, tuxedo moments, and strict black-tie dress codes.",
+    occResortDesc: "Travel, weekends, and easy elevated leisure.",
     step6Title: "Last thing — just so we get the fit right.", step6Prompt: "You can skip this and add it later.",
     anyColorsAvoid: "Any colors to avoid?", colorsToAvoidLabel: "Colors to avoid",
     sizeTops: "Tops", sizeBottoms: "Bottoms", sizeShoes: "Shoes", sizePlaceholder: "e.g. M, 32, 10", finishBtn: "Finish",
@@ -136,11 +137,13 @@ const UI = {
     dressWithIntentionFor: "and dress with intention for", everydayLife: "everyday life", consideredPalette: "a considered palette",
     oneMoreThing: "One More Thing", anythingHorizonLine1: "Anything on the", anythingHorizonLine2: "horizon?",
     occasionSub: "Tell us and we'll have a real outfit ready the moment you meet your stylist.",
-    occasionPlaceholder: "e.g. wedding in June, semi-formal", meetYourStylist: "Meet Your Stylist", notSureYet: "Not sure yet — just exploring",
-    chipWedding: "Wedding", chipWorkEvent: "Work event", chipDateNight: "Dinner plans", chipWeekendTrip: "Weekend trip",
+    occasionPlaceholder: "e.g. black-tie wedding in June", meetYourStylist: "Meet Your Stylist", notSureYet: "Not sure yet — just exploring",
+    chipWedding: "Wedding", chipClubbing: "Clubbing", chipBusiness: "Business", chipBlackTie: "Black Tie", chipResort: "Resort",
+    chipWorkEvent: "Business", chipDateNight: "Clubbing", chipWeekendTrip: "Resort",
     goodEvening: "Good evening", styleDnaLabel: "Style DNA", silhouettesWord: "silhouettes", budgetWord: "budget",
     askYourStylist: "Ask your stylist", askPlaceholder: "Tell your stylist what you need…",
-    chipDressWedding: "Dress me for a wedding", chipWorkDinner: "Work dinner tonight", chipWeekendCasual: "Weekend, nothing fussy",
+    chipDressWedding: "Dress me for a wedding", chipWorkDinner: "Business dinner tonight", chipWeekendCasual: "Resort weekend",
+    chipClubbingNight: "Clubbing tonight", chipBlackTieEvent: "Black-tie gala",
     chipWeekPlan: "Plan my week — 5 looks",
     chipStreetwear: "Streetwear vibes", chipClassy: "Classy & elegant", chipSexyNight: "Sexy night out", chipModernLook: "Modern & sharp",
     chipMoreCasual: "More casual", chipAddBlazer: "Add a blazer", chipUnder200: "Under $200 / piece", chipDifferentBelt: "Different belt",
@@ -177,6 +180,8 @@ const UI = {
     viewProduct: "Shop this item", swapItem: "Swap this item",
     heroGenerating: "Dressing the model…",
     heroInspiration: "Style inspiration",
+    shopTheLook: "Shop the Look",
+    hideShopTheLook: "Hide items",
     shopAcross: "Shop across stores", shopAcrossSub: "Search this piece from budget to luxury",
     shopClose: "Close", shopTierBudget: "Value", shopTierMarketplace: "Marketplaces", shopTierCatalog: "In our catalog", shopTierHighStreet: "High street", shopTierPremium: "Premium", shopTierLuxury: "Luxury", shopTierOutlet: "Outlet & resale",
     shopOpenAll: "Open Google Shopping",
@@ -304,11 +309,11 @@ const UI = {
     step3Title: "Hablemos de color.", step3Prompt: "¿Cuáles sueles elegir? Marca varios.",
     step4Title: "Tu estilista debe respetar tu presupuesto.", step4Prompt: "Para una prenda típica, ¿dónde te sientes más cómodo/a?",
     step5Title: "¿Para qué sueles vestirte más?", step5Prompt: "Elige todas las que encajen — con fotos.",
-    occWorkDesc: "Días de oficina, reuniones y verte impecable en el trabajo.",
-    occDateDesc: "Cenas, noches y vestirte un poco más especial.",
-    occTravelDesc: "Viajes, aeropuertos y looks que se mueven contigo.",
-    occEventsDesc: "Bodas, fiestas y celebraciones que piden elegancia.",
-    occEverydayDesc: "Días normales en los que solo quieres verte arreglado/a.",
+    occWeddingDesc: "Ceremonias y celebraciones que piden sastrería.",
+    occClubbingDesc: "Noches de fiesta y looks con presencia.",
+    occBusinessDesc: "Oficina, reuniones y pulcritud para clientes.",
+    occBlackTieDesc: "Galas, smoking y etiqueta estricta.",
+    occResortDesc: "Viajes, fines de semana y ocio elevado.",
     step6Title: "Última cosa — para que la talla sea correcta.", step6Prompt: "Puedes omitir esto y añadirlo después.",
     anyColorsAvoid: "¿Algún color que evitas?", colorsToAvoidLabel: "Colores a evitar",
     sizeTops: "Parte superior", sizeBottoms: "Parte inferior", sizeShoes: "Calzado", sizePlaceholder: "ej. M, 32, 10", finishBtn: "Finalizar",
@@ -316,8 +321,9 @@ const UI = {
     dressWithIntentionFor: "y te vistes con intención para", everydayLife: "la vida cotidiana", consideredPalette: "una paleta cuidada",
     oneMoreThing: "Una Cosa Más", anythingHorizonLine1: "¿Algo especial", anythingHorizonLine2: "próximamente?",
     occasionSub: "Cuéntanoslo y tendremos un look real listo en cuanto conozcas a tu estilista.",
-    occasionPlaceholder: "ej. boda en junio, semi-formal", meetYourStylist: "Conoce a tu Estilista", notSureYet: "Aún no lo sé — solo estoy explorando",
-    chipWedding: "Boda", chipWorkEvent: "Evento de trabajo", chipDateNight: "Planes de cena", chipWeekendTrip: "Viaje de fin de semana",
+    occasionPlaceholder: "ej. boda de etiqueta en junio", meetYourStylist: "Conoce a tu Estilista", notSureYet: "Aún no lo sé — solo estoy explorando",
+    chipWedding: "Boda", chipClubbing: "Fiesta", chipBusiness: "Negocios", chipBlackTie: "Etiqueta", chipResort: "Resort",
+    chipWorkEvent: "Negocios", chipDateNight: "Fiesta", chipWeekendTrip: "Resort",
     goodEvening: "Buenas tardes", styleDnaLabel: "ADN de Estilo", silhouettesWord: "siluetas", budgetWord: "presupuesto",
     askYourStylist: "Pregunta a tu estilista", askPlaceholder: "Dile a tu estilista qué necesitas…",
     chipDressWedding: "Vísteme para una boda", chipWorkDinner: "Cena de trabajo esta noche", chipWeekendCasual: "Fin de semana, sin complicaciones",
@@ -357,6 +363,8 @@ const UI = {
     viewProduct: "Comprar esta prenda", swapItem: "Cambiar esta prenda",
     heroGenerating: "Vistiendo al modelo…",
     heroInspiration: "Inspiración de estilo",
+    shopTheLook: "Comprar el look",
+    hideShopTheLook: "Ocultar prendas",
     shopAcross: "Buscar en tiendas", shopAcrossSub: "Desde low-cost hasta lujo",
     shopClose: "Cerrar", shopTierBudget: "Valor", shopTierMarketplace: "Marketplaces", shopTierCatalog: "En nuestro catálogo", shopTierHighStreet: "High street", shopTierPremium: "Premium", shopTierLuxury: "Lujo", shopTierOutlet: "Outlet y segunda mano",
     shopOpenAll: "Abrir Google Shopping",
@@ -484,11 +492,11 @@ const UI = {
     step3Title: "Parlons couleur.", step3Prompt: "Lesquelles portez-vous le plus souvent ? Choisissez-en plusieurs.",
     step4Title: "Votre styliste doit respecter votre budget.", step4Prompt: "Pour une pièce typique, où êtes-vous le plus à l'aise ?",
     step5Title: "Pour quoi vous habillez-vous le plus souvent ?", step5Prompt: "Choisissez tout ce qui convient — avec photos.",
-    occWorkDesc: "Journées de bureau, réunions, et une allure soignée au travail.",
-    occDateDesc: "Dîners, soirées, et s'habiller un peu plus élégamment.",
-    occTravelDesc: "Voyages, aéroports, et des tenues qui bougent avec vous.",
-    occEventsDesc: "Mariages, fêtes et célébrations qui demandent de la tenue.",
-    occEverydayDesc: "Les jours ordinaires où l'on veut juste être bien habillé.",
+    occWeddingDesc: "Cérémonies et célébrations qui demandent du sur-mesure.",
+    occClubbingDesc: "Soirées, fêtes et looks qui ont de la présence.",
+    occBusinessDesc: "Bureau, réunions et allure soignée pour les clients.",
+    occBlackTieDesc: "Galas, smoking et dress code black-tie.",
+    occResortDesc: "Voyages, week-ends et loisirs élevés.",
     step6Title: "Dernière chose — pour bien ajuster la taille.", step6Prompt: "Vous pouvez passer cette étape et l'ajouter plus tard.",
     anyColorsAvoid: "Des couleurs à éviter ?", colorsToAvoidLabel: "Couleurs à éviter",
     sizeTops: "Hauts", sizeBottoms: "Bas", sizeShoes: "Chaussures", sizePlaceholder: "ex. M, 32, 10", finishBtn: "Terminer",
@@ -496,8 +504,9 @@ const UI = {
     dressWithIntentionFor: "et vous habillez avec intention pour", everydayLife: "le quotidien", consideredPalette: "une palette réfléchie",
     oneMoreThing: "Encore Une Chose", anythingHorizonLine1: "Quelque chose", anythingHorizonLine2: "à l'horizon ?",
     occasionSub: "Dites-le-nous et une vraie tenue sera prête dès que vous rencontrerez votre styliste.",
-    occasionPlaceholder: "ex. mariage en juin, semi-habillé", meetYourStylist: "Rencontrer Votre Styliste", notSureYet: "Pas encore sûr — j'explore seulement",
-    chipWedding: "Mariage", chipWorkEvent: "Événement professionnel", chipDateNight: "Dîner prévu", chipWeekendTrip: "Week-end",
+    occasionPlaceholder: "ex. mariage black-tie en juin", meetYourStylist: "Rencontrer Votre Styliste", notSureYet: "Pas encore sûr — j'explore seulement",
+    chipWedding: "Mariage", chipClubbing: "Clubbing", chipBusiness: "Business", chipBlackTie: "Black Tie", chipResort: "Resort",
+    chipWorkEvent: "Business", chipDateNight: "Clubbing", chipWeekendTrip: "Resort",
     goodEvening: "Bonsoir", styleDnaLabel: "ADN Style", silhouettesWord: "silhouettes", budgetWord: "budget",
     askYourStylist: "Demandez à votre styliste", askPlaceholder: "Dites à votre styliste ce dont vous avez besoin…",
     chipDressWedding: "Habillez-moi pour un mariage", chipWorkDinner: "Dîner professionnel ce soir", chipWeekendCasual: "Week-end, sans prise de tête",
@@ -537,6 +546,8 @@ const UI = {
     viewProduct: "Acheter cet article", swapItem: "Changer cet article",
     heroGenerating: "Habillage du mannequin…",
     heroInspiration: "Inspiration style",
+    shopTheLook: "Shopper le look",
+    hideShopTheLook: "Masquer les pièces",
     shopAcross: "Chercher en boutiques", shopAcrossSub: "Du abordable au luxe",
     shopClose: "Fermer", shopTierBudget: "Valeur", shopTierMarketplace: "Marketplaces", shopTierCatalog: "Dans notre catalogue", shopTierHighStreet: "High street", shopTierPremium: "Premium", shopTierLuxury: "Luxe", shopTierOutlet: "Outlet & seconde main",
     shopOpenAll: "Ouvrir Google Shopping",
@@ -1410,7 +1421,7 @@ const OUTFIT_RECIPES = [
   {
     id: "quiet-tailored-work",
     outer: "blazer", top: "shirt", bottom: "trouser", shoe: "shoe", acc: "belt",
-    occasions: ["work", "office", "meeting", "client", "formal", "wedding", "event"],
+    occasions: ["business", "wedding"],
     vibe: ["quiet", "classic", "polished", "classy"],
     styleFamily: "classy",
     archetypes: ["Quiet Tailored", "Classic Polished"],
@@ -1420,7 +1431,7 @@ const OUTFIT_RECIPES = [
   {
     id: "classic-polished-event",
     outer: "blazer", top: "shirt", bottom: "trouser", shoe: "shoe", acc: "scarf",
-    occasions: ["wedding", "formal", "event", "dinner"],
+    occasions: ["wedding", "clubbing"],
     vibe: ["classic", "polished", "quiet", "classy"],
     styleFamily: "classy",
     archetypes: ["Classic Polished", "Quiet Tailored"],
@@ -1430,7 +1441,7 @@ const OUTFIT_RECIPES = [
   {
     id: "classy-black-tie-adjacent",
     outer: "blazerBlack", top: "shirt", bottom: "trouserBlack", shoe: "shoeBlack", acc: "beltAlt",
-    occasions: ["wedding", "formal", "event", "dinner", "evening"],
+    occasions: ["wedding", "clubbing"],
     vibe: ["classy", "classic", "polished", "sexy"],
     styleFamily: "classy",
     archetypes: ["Classic Polished", "Quiet Tailored", "Sexy Evening"],
@@ -1440,7 +1451,7 @@ const OUTFIT_RECIPES = [
   {
     id: "modern-sharp-work",
     outer: "blazer", top: "shirtAlt", bottom: "trouserAlt", shoe: "shoe", acc: "belt",
-    occasions: ["work", "office", "meeting", "dinner", "evening"],
+    occasions: ["business", "clubbing"],
     vibe: ["modern", "minimal", "bold"],
     styleFamily: "modern",
     archetypes: ["Modern Sharp", "Minimal Directional", "Bold Expressive", "Edgy Contemporary"],
@@ -1450,7 +1461,7 @@ const OUTFIT_RECIPES = [
   {
     id: "modern-navy-clean",
     outer: "blazerNavy", top: "shirt", bottom: "trouserNavy", shoe: "shoeBlack", acc: "sunglasses",
-    occasions: ["work", "everyday", "dinner", "event"],
+    occasions: ["business", "resort", "clubbing", "wedding"],
     vibe: ["modern", "minimal", "polished"],
     styleFamily: "modern",
     archetypes: ["Modern Sharp", "Minimal Directional", "Quiet Tailored"],
@@ -1460,7 +1471,7 @@ const OUTFIT_RECIPES = [
   {
     id: "modern-open-column",
     outer: null, top: "shirtAlt", bottom: "trouserNavy", shoe: "shoeBlack", acc: "beltAlt",
-    occasions: ["everyday", "work", "dinner", "weekend"],
+    occasions: ["resort", "business", "clubbing"],
     vibe: ["modern", "minimal", "polished"],
     styleFamily: "modern",
     archetypes: ["Modern Sharp", "Minimal Directional", "Edgy Contemporary"],
@@ -1470,7 +1481,7 @@ const OUTFIT_RECIPES = [
   {
     id: "minimal-clean",
     outer: null, top: "shirt", bottom: "trouser", shoe: "shoe", acc: "sunglasses",
-    occasions: ["everyday", "casual", "weekend", "work"],
+    occasions: ["resort", "business"],
     vibe: ["minimal", "quiet", "modern"],
     styleFamily: "minimal",
     archetypes: ["Minimal Directional", "Quiet Tailored", "Modern Sharp"],
@@ -1480,7 +1491,7 @@ const OUTFIT_RECIPES = [
   {
     id: "relaxed-considered",
     outer: "blazerAlt", top: "shirt", bottom: "trouserAlt", shoe: "shoeAlt", acc: "sunglasses",
-    occasions: ["weekend", "casual", "travel", "everyday", "dinner"],
+    occasions: ["resort", "clubbing"],
     vibe: ["relaxed", "warm", "classic"],
     styleFamily: "relaxed",
     archetypes: ["Relaxed Considered", "Warm Layered", "Streetwear Cool"],
@@ -1490,7 +1501,7 @@ const OUTFIT_RECIPES = [
   {
     id: "warm-layered-knit",
     outer: null, top: "shirtAlt", bottom: "trouser", shoe: "shoeAlt", acc: "scarf",
-    occasions: ["dinner", "date", "evening", "weekend", "everyday"],
+    occasions: ["clubbing", "resort"],
     vibe: ["warm", "relaxed", "romantic"],
     styleFamily: "romantic",
     archetypes: ["Warm Layered", "Romantic Soft", "Relaxed Considered"],
@@ -1500,7 +1511,7 @@ const OUTFIT_RECIPES = [
   {
     id: "romantic-soft-dinner",
     outer: null, top: "shirt", bottom: "trouserAlt", shoe: "shoe", acc: "scarf",
-    occasions: ["dinner", "date", "evening", "event"],
+    occasions: ["clubbing", "wedding"],
     vibe: ["romantic", "warm", "soft", "sexy"],
     styleFamily: "romantic",
     archetypes: ["Romantic Soft", "Warm Layered", "Sexy Evening"],
@@ -1510,7 +1521,7 @@ const OUTFIT_RECIPES = [
   {
     id: "bold-expressive",
     outer: "blazerAlt", top: "shirtAlt", bottom: "trouserAlt", shoe: "shoeAlt", acc: "sunglasses",
-    occasions: ["weekend", "travel", "casual", "date", "event"],
+    occasions: ["resort", "clubbing", "wedding"],
     vibe: ["bold", "modern", "warm", "street"],
     styleFamily: "bold",
     archetypes: ["Bold Expressive", "Modern Sharp", "Streetwear Cool", "Edgy Contemporary"],
@@ -1520,7 +1531,7 @@ const OUTFIT_RECIPES = [
   {
     id: "travel-easy",
     outer: "blazerAlt", top: "shirt", bottom: "trouserAlt", shoe: "shoeAlt", acc: "sunglasses",
-    occasions: ["travel", "weekend", "casual", "everyday"],
+    occasions: ["resort"],
     vibe: ["relaxed", "warm", "modern"],
     styleFamily: "relaxed",
     archetypes: ["Relaxed Considered", "Warm Layered", "Minimal Directional", "Streetwear Cool"],
@@ -1530,7 +1541,7 @@ const OUTFIT_RECIPES = [
   {
     id: "office-no-fuss",
     outer: "blazer", top: "shirt", bottom: "trouser", shoe: "shoe", acc: null,
-    occasions: ["work", "office", "meeting", "client"],
+    occasions: ["business"],
     vibe: ["quiet", "classic", "modern", "polished", "classy"],
     styleFamily: "classy",
     archetypes: ["Quiet Tailored", "Classic Polished", "Minimal Directional"],
@@ -1540,7 +1551,7 @@ const OUTFIT_RECIPES = [
   {
     id: "remote-elevated",
     outer: null, top: "shirtAlt", bottom: "trouser", shoe: "shoe", acc: "belt",
-    occasions: ["everyday", "work", "weekend", "casual"],
+    occasions: ["resort", "business"],
     vibe: ["warm", "relaxed", "quiet", "minimal"],
     styleFamily: "minimal",
     archetypes: ["Relaxed Considered", "Warm Layered", "Minimal Directional"],
@@ -1550,7 +1561,7 @@ const OUTFIT_RECIPES = [
   {
     id: "student-sun",
     outer: null, top: "shirt", bottom: "trouserAlt", shoe: "shoeAlt", acc: "sunglasses",
-    occasions: ["weekend", "casual", "everyday", "sunny", "travel"],
+    occasions: ["resort"],
     vibe: ["relaxed", "minimal", "warm", "bold", "street"],
     styleFamily: "streetwear",
     archetypes: ["Relaxed Considered", "Bold Expressive", "Minimal Directional", "Streetwear Cool"],
@@ -1560,7 +1571,7 @@ const OUTFIT_RECIPES = [
   {
     id: "sharp-evening",
     outer: "blazer", top: "shirt", bottom: "trouserAlt", shoe: "shoe", acc: "scarf",
-    occasions: ["dinner", "date", "evening", "event"],
+    occasions: ["clubbing", "wedding"],
     vibe: ["modern", "bold", "romantic", "polished", "sexy"],
     styleFamily: "sexy",
     archetypes: ["Modern Sharp", "Bold Expressive", "Romantic Soft", "Classic Polished", "Sexy Evening"],
@@ -1570,7 +1581,7 @@ const OUTFIT_RECIPES = [
   {
     id: "formal-linen",
     outer: "blazerAlt", top: "shirt", bottom: "trouser", shoe: "shoe", acc: "belt",
-    occasions: ["wedding", "formal", "event", "travel"],
+    occasions: ["wedding", "resort"],
     vibe: ["relaxed", "warm", "classic", "classy"],
     styleFamily: "classy",
     archetypes: ["Relaxed Considered", "Warm Layered", "Classic Polished"],
@@ -1581,7 +1592,7 @@ const OUTFIT_RECIPES = [
   {
     id: "street-open-sun",
     outer: null, top: "shirtAlt", bottom: "trouserAlt", shoe: "shoeAlt", acc: "sunglassesAlt",
-    occasions: ["weekend", "casual", "everyday", "travel", "street"],
+    occasions: ["resort"],
     vibe: ["street", "bold", "relaxed", "modern"],
     styleFamily: "streetwear",
     archetypes: ["Streetwear Cool", "Bold Expressive", "Edgy Contemporary", "Relaxed Considered"],
@@ -1591,7 +1602,7 @@ const OUTFIT_RECIPES = [
   {
     id: "street-soft-blazer",
     outer: "blazerAlt", top: "shirtAlt", bottom: "trouserAlt", shoe: "shoeAlt", acc: "sunglasses",
-    occasions: ["weekend", "casual", "everyday", "travel", "street", "event"],
+    occasions: ["resort", "wedding"],
     vibe: ["street", "modern", "bold", "relaxed"],
     styleFamily: "streetwear",
     archetypes: ["Streetwear Cool", "Modern Sharp", "Bold Expressive", "Edgy Contemporary"],
@@ -1601,7 +1612,7 @@ const OUTFIT_RECIPES = [
   {
     id: "street-black-utility",
     outer: null, top: "shirt", bottom: "trouserBlack", shoe: "shoeBlack", acc: "sunglassesAlt",
-    occasions: ["weekend", "casual", "everyday", "street", "evening"],
+    occasions: ["resort", "clubbing"],
     vibe: ["street", "edgy", "modern", "minimal"],
     styleFamily: "streetwear",
     archetypes: ["Streetwear Cool", "Edgy Contemporary", "Minimal Directional", "Bold Expressive"],
@@ -1612,7 +1623,7 @@ const OUTFIT_RECIPES = [
   {
     id: "sexy-black-column",
     outer: "blazerBlack", top: "shirtAlt", bottom: "trouserBlack", shoe: "shoeBlack", acc: "beltAlt",
-    occasions: ["dinner", "date", "evening", "event", "sexy"],
+    occasions: ["clubbing", "wedding"],
     vibe: ["sexy", "bold", "modern", "polished"],
     styleFamily: "sexy",
     archetypes: ["Sexy Evening", "Bold Expressive", "Modern Sharp", "Edgy Contemporary"],
@@ -1622,7 +1633,7 @@ const OUTFIT_RECIPES = [
   {
     id: "sexy-open-knit",
     outer: null, top: "shirtAlt", bottom: "trouserBlack", shoe: "shoeBlack", acc: "scarfBurgundy",
-    occasions: ["dinner", "date", "evening", "sexy"],
+    occasions: ["clubbing"],
     vibe: ["sexy", "romantic", "warm", "bold"],
     styleFamily: "sexy",
     archetypes: ["Sexy Evening", "Romantic Soft", "Bold Expressive", "Warm Layered"],
@@ -1632,7 +1643,7 @@ const OUTFIT_RECIPES = [
   {
     id: "sexy-navy-night",
     outer: "blazerNavy", top: "shirt", bottom: "trouserNavy", shoe: "shoeBlack", acc: "scarf",
-    occasions: ["dinner", "date", "evening", "event", "sexy"],
+    occasions: ["clubbing", "wedding"],
     vibe: ["sexy", "classy", "polished", "modern"],
     styleFamily: "sexy",
     archetypes: ["Sexy Evening", "Classic Polished", "Modern Sharp", "Quiet Tailored"],
@@ -1643,7 +1654,7 @@ const OUTFIT_RECIPES = [
   {
     id: "edgy-black-stack",
     outer: "blazerBlack", top: "shirtAlt", bottom: "trouserAlt", shoe: "shoeBlack", acc: "sunglassesAlt",
-    occasions: ["evening", "event", "date", "weekend", "street"],
+    occasions: ["clubbing", "wedding", "resort"],
     vibe: ["edgy", "modern", "bold", "street"],
     styleFamily: "edgy",
     archetypes: ["Edgy Contemporary", "Modern Sharp", "Bold Expressive", "Streetwear Cool"],
@@ -1653,7 +1664,7 @@ const OUTFIT_RECIPES = [
   {
     id: "edgy-bare-contrast",
     outer: null, top: "shirt", bottom: "trouserBlack", shoe: "shoeAlt", acc: "beltAlt",
-    occasions: ["everyday", "weekend", "casual", "evening", "street"],
+    occasions: ["resort", "clubbing"],
     vibe: ["edgy", "minimal", "modern", "bold"],
     styleFamily: "edgy",
     archetypes: ["Edgy Contemporary", "Minimal Directional", "Streetwear Cool", "Bold Expressive"],
@@ -1663,7 +1674,7 @@ const OUTFIT_RECIPES = [
   {
     id: "gym-adjacent-easy",
     outer: null, top: "shirtAlt", bottom: "trouserAlt", shoe: "shoeAlt", acc: "sunglassesAlt",
-    occasions: ["active", "weekend", "casual", "everyday", "street"],
+    occasions: ["resort"],
     vibe: ["street", "relaxed", "bold", "modern"],
     styleFamily: "streetwear",
     archetypes: ["Streetwear Cool", "Relaxed Considered", "Bold Expressive", "Minimal Directional"],
@@ -1673,7 +1684,7 @@ const OUTFIT_RECIPES = [
   {
     id: "wedding-guest-soft",
     outer: "blazerAlt", top: "shirt", bottom: "trouserNavy", shoe: "shoe", acc: "scarf",
-    occasions: ["wedding", "event", "formal", "celebration"],
+    occasions: ["wedding"],
     vibe: ["romantic", "classy", "warm", "polished"],
     styleFamily: "romantic",
     archetypes: ["Romantic Soft", "Warm Layered", "Classic Polished", "Quiet Tailored"],
@@ -1729,51 +1740,18 @@ function detectStyleMoods(text) {
   return hits;
 }
 
-/** Stock hero photo slugs in /public/heroes/{him|her}-{slug}.jpg */
-const HERO_OCCASION_SLUGS = new Set(["date-night", "casual", "wedding", "default"]);
-
-/**
- * Map look tags (occasion ids, styleFamily, free text) → hero filename slug.
- * Exact stock set: date-night | casual | wedding | default.
- */
+/** Map look tags → one of the 5 occasion hero ids. */
 function resolveHeroOccasionSlug({ occasion, styleFamily, occasions = [], prompt = "" } = {}) {
-  const tokens = [
+  return resolveOccasionHeroId({
     occasion,
-    styleFamily,
-    ...(occasions || []),
-    prompt,
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-
-  if (!tokens.trim()) return "default";
-  if (HERO_OCCASION_SLUGS.has(String(occasion || "").toLowerCase())) {
-    return String(occasion).toLowerCase();
-  }
-  if (/\b(wedding|formal|gala|black\s*tie|ceremony|boda|mariage)\b/.test(tokens)
-    || occasions.includes("wedding")
-    || occasions.includes("event")) {
-    return "wedding";
-  }
-  if (/\b(date[\s-]?night|dinner|sexy|evening|romantic|night\s*out|cena|dîner|rendez)\b/.test(tokens)
-    || occasions.includes("dinner")
-    || occasions.includes("sexy")
-    || styleFamily === "sexy"
-    || styleFamily === "romantic") {
-    return "date-night";
-  }
-  if (/\b(casual|weekend|everyday|street|travel|work|office|modern|minimal|relaxed|edgy|bold|classy|trip|gym|workout)\b/.test(tokens)
-    || ["weekend", "everyday", "street", "travel", "work", "active"].some((id) => occasions.includes(id))
-    || ["streetwear", "modern", "minimal", "relaxed", "edgy", "bold", "classy"].includes(styleFamily)) {
-    return "casual";
-  }
-  return "default";
+    occasions,
+    prompt: [prompt, styleFamily].filter(Boolean).join(" "),
+    detectOccasions,
+  });
 }
 
 function heroStockUrl(occasionSlug) {
-  const slug = HERO_OCCASION_SLUGS.has(occasionSlug) ? occasionSlug : "default";
-  return assetUrl(`/heroes/him-${slug}.jpg`);
+  return occasionHeroSrc(occasionSlug).src;
 }
 
 function normalizeArchetype(archetype) {
@@ -2598,27 +2576,27 @@ const BUDGET_OPTIONS = [
   { key: "elevated", label: "Elevated", sub: "Premium fabrics & craftsmanship" },
   { key: "mixed", label: "Show me a mix", sub: "I'll decide per piece" },
 ];
-const OCCASION_OPTIONS = ["Work", "Date nights", "Travel", "Events & celebrations", "Everyday, just want to feel put together"];
+const OCCASION_OPTIONS = ["Wedding", "Clubbing", "Business", "Black Tie", "Resort"];
 const OCCASION_META = {
-  Work: {
-    image: assetUrl("/onboarding/occ-work-man.jpg"),
-    descKey: "occWorkDesc",
+  Wedding: {
+    image: assetUrl("/heroes/occasions/wedding.jpg"),
+    descKey: "occWeddingDesc",
   },
-  "Date nights": {
-    image: assetUrl("/onboarding/occ-date-man.jpg"),
-    descKey: "occDateDesc",
+  Clubbing: {
+    image: assetUrl("/heroes/occasions/clubbing.jpg"),
+    descKey: "occClubbingDesc",
   },
-  Travel: {
-    image: assetUrl("/onboarding/occ-travel-man.jpg"),
-    descKey: "occTravelDesc",
+  Business: {
+    image: assetUrl("/heroes/occasions/business.jpg"),
+    descKey: "occBusinessDesc",
   },
-  "Events & celebrations": {
-    image: assetUrl("/onboarding/occ-events-man.jpg"),
-    descKey: "occEventsDesc",
+  "Black Tie": {
+    image: assetUrl("/heroes/occasions/black-tie.jpg"),
+    descKey: "occBlackTieDesc",
   },
-  "Everyday, just want to feel put together": {
-    image: assetUrl("/onboarding/occ-everyday-man.jpg"),
-    descKey: "occEverydayDesc",
+  Resort: {
+    image: assetUrl("/heroes/occasions/resort.jpg"),
+    descKey: "occResortDesc",
   },
 };
 
@@ -2640,7 +2618,7 @@ const DEFAULT_PROFILE = {
   palette: ["Navy", "Ivory / Cream", "Black", "Camel / Tan"],
   avoid: [],
   budget: "balanced",
-  occasions: ["Work", "Events & celebrations"],
+  occasions: ["Business", "Wedding"],
   favoriteStores: ["zara", "uniqlo", "nordstrom", "suitsupply"],
 };
 
@@ -3488,7 +3466,7 @@ function ProValueScreen({ onContinue }) {
 function OccasionScreen({ onSubmit, onSkip }) {
   const { t } = useLang();
   const [text, setText] = useState("");
-  const chipKeys = ["chipWedding", "chipWorkEvent", "chipDateNight", "chipWeekendTrip"];
+  const chipKeys = ["chipWedding", "chipClubbing", "chipBusiness", "chipBlackTie", "chipResort"];
 
   return (
     <div className="onb-screen onb-center">
@@ -3519,9 +3497,9 @@ function OccasionScreen({ onSubmit, onSkip }) {
 }
 
 // ==================== OUTFIT HERO ====================
-// Stock mood photo matched to this look's garment colors + formality.
+// One curated stock photo per occasion (not per-outfit, not AI).
 const OutfitHero = memo(function OutfitHero({
-  occasion = "default",
+  occasion = "business",
   styleFamily = null,
   promptHint = "",
   itemKeys = [],
@@ -3529,28 +3507,27 @@ const OutfitHero = memo(function OutfitHero({
   palette = [],
 }) {
   const { t } = useLang();
-  const itemKeySig = Array.isArray(itemKeys) ? itemKeys.join("|") : "";
   const picked = useMemo(
-    () => pickOutfitHeroPhoto({
-      items: itemKeys,
-      catalog: CATALOG,
+    () => occasionHeroSrc(resolveOccasionHeroId({
       occasion,
-      styleFamily,
       prompt: promptHint,
-      seed,
-    }),
-    // itemKeySig captures items contents; CATALOG is module-stable
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [itemKeySig, occasion, styleFamily, promptHint, seed],
+      detectOccasions,
+    })),
+    [occasion, promptHint],
   );
-  const fallback = assetUrl("/heroes/home/00-default-A.jpg");
+  const fallback = occasionHeroSrc("business").src;
   const swatches = (palette || [])
     .map((label) => (COLOR_OPTIONS.find((c) => c.label === label) || {}).hex)
     .filter(Boolean)
     .slice(0, 4);
 
   return (
-    <div className="model-wrap outfit-hero-wrap outfit-hero-stock" data-testid="outfit-hero" data-hero-file={picked.file}>
+    <div
+      className="model-wrap outfit-hero-wrap outfit-hero-stock outfit-hero-occasion"
+      data-testid="outfit-hero"
+      data-hero-file={picked.file}
+      data-occasion={picked.id}
+    >
       {swatches.length > 0 && (
         <div className="outfit-hero-swatches outfit-hero-swatches-overlay" aria-hidden="true">
           {swatches.map((hex) => <span key={hex} style={{ background: hex }} />)}
@@ -3562,7 +3539,7 @@ const OutfitHero = memo(function OutfitHero({
         alt=""
         loading="lazy"
         decoding="async"
-        fetchPriority="low"
+        fetchPriority="high"
         onError={(e) => {
           if (e.currentTarget.dataset.fallback === "1") return;
           e.currentTarget.dataset.fallback = "1";
@@ -3780,6 +3757,8 @@ const OutfitCard = memo(function OutfitCard({
 }) {
   const { lang, t, tName } = useLang();
   const [shopItem, setShopItem] = useState(null);
+  const [shopOpen, setShopOpen] = useState(false);
+  const itemListRef = useRef(null);
   const styleFamily = outfit.styleFamily || null;
   const genreLabel = styleFamilyLabel(styleFamily, t);
   const header = [optionLabel, genreLabel].filter(Boolean).join(" · ") || t("stylistSuggests");
@@ -3791,10 +3770,17 @@ const OutfitCard = memo(function OutfitCard({
   });
   const itemKeys = Array.isArray(outfit.items) ? outfit.items : [];
 
+  const openShopTheLook = () => {
+    setShopOpen(true);
+    requestAnimationFrame(() => {
+      itemListRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  };
+
   return (
-    <div className="card outfit-card" data-testid="outfit-card">
+    <div className="card outfit-card" data-testid="outfit-card" data-occasion={heroOccasion}>
       <div className="eyebrow gold">{header}</div>
-      <div className="outfit-visual">
+      <div className="outfit-visual outfit-visual-stack">
         <OutfitHero
           occasion={heroOccasion}
           styleFamily={styleFamily}
@@ -3803,7 +3789,21 @@ const OutfitCard = memo(function OutfitCard({
           seed={`${msgIndex}:${outfitIndex}:${itemKeys.join("|")}`}
           palette={palette}
         />
-        <div className="item-list" data-testid="item-list">
+        <button
+          type="button"
+          className="shop-the-look-btn"
+          data-testid="shop-the-look"
+          aria-expanded={shopOpen}
+          onClick={() => (shopOpen ? setShopOpen(false) : openShopTheLook())}
+        >
+          {shopOpen ? t("hideShopTheLook") : t("shopTheLook")}
+        </button>
+        <div
+          className={`item-list ${shopOpen ? "item-list-open" : "item-list-collapsed"}`}
+          data-testid="item-list"
+          ref={itemListRef}
+          hidden={!shopOpen}
+        >
           {outfit.items.map((key) => {
             const base = CATALOG[key];
             if (!base) return null;
@@ -3870,8 +3870,8 @@ function HomeScreen({
 }) {
   const { lang, t, tOpt } = useLang();
   const chipKeys = [
-    "chipStreetwear", "chipClassy", "chipSexyNight", "chipModernLook",
-    "chipDressWedding", "chipWorkDinner", "chipWeekendCasual", "chipWeekPlan",
+    "chipDressWedding", "chipClubbingNight", "chipWorkDinner", "chipBlackTieEvent", "chipWeekendCasual",
+    "chipClassy", "chipModernLook", "chipWeekPlan",
   ];
   const fitLabel = (FIT_SHORT[lang] && FIT_SHORT[lang][profile.fit]) || FIT_SHORT.en[profile.fit] || profile.fit;
   const budgetLabel = tOpt((BUDGET_OPTIONS.find((b) => b.key === profile.budget) || {}).label || "Balanced");
@@ -4770,7 +4770,7 @@ export default function VestraPrototype() {
           occasion: resolveHeroOccasionSlug({
             occasion: o.occasion,
             styleFamily,
-            occasions: isWeek && i === 4 ? ["dinner"] : promptOccasions,
+            occasions: isWeek && i === 4 ? ["clubbing"] : promptOccasions,
             prompt: finalText,
           }),
         };
@@ -4815,27 +4815,36 @@ export default function VestraPrototype() {
         weekPlan: true,
       }]);
     } else {
-      // Prefer coordinated live outfits (formality + color + cut + whyThisWorks)
-      const liveLooks = catalogSource === "awin"
-        ? composeLiveOccasionOutfits(finalText, activeProfile, 3)
-        : [];
-      const outfits = liveLooks.length
-        ? liveLooks.map((o, i) => ({
-          ...o,
-          option: o.option || i + 1,
-          occasion: resolveHeroOccasionSlug({
-            styleFamily: o.styleFamily,
-            occasions: promptOccasions,
-            prompt: finalText,
-          }),
-        }))
-        : composeOutfits(finalText, activeProfile, lang, 3);
-      setMessages((m) => [...m, {
-        role: "assistant",
-        text: primaryMood ? t("stylistMoodIntro") : undefined,
-        outfits,
-        styleMood: primaryMood,
-      }]);
+      try {
+        // Prefer coordinated live outfits (formality + color + cut + whyThisWorks)
+        const liveLooks = catalogSource === "awin"
+          ? composeLiveOccasionOutfits(finalText, activeProfile, 3)
+          : [];
+        const outfits = liveLooks.length
+          ? liveLooks.map((o, i) => ({
+            ...o,
+            option: o.option || i + 1,
+            occasion: resolveHeroOccasionSlug({
+              styleFamily: o.styleFamily,
+              occasions: promptOccasions,
+              prompt: finalText,
+            }),
+          }))
+          : composeOutfits(finalText, activeProfile, lang, 3);
+        setMessages((m) => [...m, {
+          role: "assistant",
+          text: primaryMood ? t("stylistMoodIntro") : undefined,
+          outfits,
+          styleMood: primaryMood,
+        }]);
+      } catch (err) {
+        console.error("local stylist compose failed", err);
+        setMessages((m) => [...m, {
+          role: "assistant",
+          text: t("chatEmpty"),
+          outfits: [],
+        }]);
+      }
     }
     setPending(false);
   }
