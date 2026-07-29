@@ -19,10 +19,21 @@ function normalizeSupabaseUrl(raw) {
   return u;
 }
 
+/** Reject CLI-masked secrets (e.g. ****************e.co) and non-http URLs. */
+function isUsableSupabaseUrl(u) {
+  if (!u || /\*{3,}/.test(u)) return false;
+  return /^https?:\/\//i.test(u);
+}
+
+function isUsableAnonKey(key) {
+  if (!key || /\*{3,}/.test(key)) return false;
+  return key.length >= 20;
+}
+
 const url = normalizeSupabaseUrl(import.meta.env?.VITE_SUPABASE_URL);
 const anonKey = String(import.meta.env?.VITE_SUPABASE_ANON_KEY || "").trim();
 
-export const supabaseConfigured = Boolean(url && anonKey);
+export const supabaseConfigured = isUsableSupabaseUrl(url) && isUsableAnonKey(anonKey);
 
 export const supabase = supabaseConfigured
   ? createClient(url, anonKey, {

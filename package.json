@@ -17,7 +17,7 @@
     "test:cancel-pro-refund-live": "node scripts/test-cancel-pro-refund-live.cjs",
     "test:annual-prorate-refund": "node scripts/test-annual-prorate-refund.cjs",
     "test:home-hero-photos": "node scripts/test-home-hero-photos.mjs",
-    "deploy:netlify": "npm run build && npx netlify-cli deploy --prod --dir=dist --functions=netlify/functions",
+    "deploy:netlify": "npm run build && npx netlify-cli deploy --prod --no-build --dir=dist --functions=netlify/functions",
     "netlify:env": "bash scripts/netlify-set-anthropic.sh",
     "cap:sync": "npm run build && npx cap sync",
     "cap:android": "npm run cap:sync && npx cap open android",
