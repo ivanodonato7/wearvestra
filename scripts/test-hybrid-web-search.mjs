@@ -61,17 +61,16 @@ assert(card.price === 98, `price parse got ${card.price}`);
 assert(card.source === "serper", "source serper");
 assert(parsePrice("$1,299.50") === 1299.5, "comma price");
 
-// --- monetize ---
+// --- monetize (Awin preserved; non-Awin stays direct merchant URL) ---
 assert(isAwinUrl("https://www.awin1.com/pclick.php?p=1"), "awin detect");
 const awinKeep = monetizeProductUrl("https://www.awin1.com/pclick.php?p=1");
 assert(awinKeep.includes("awin1.com"), "awin urls stay awin");
-process.env.SKIMLINKS_SITE_ID = "12345X";
-const wrapped = monetizeProductUrl("https://www.nordstrom.com/s/belt");
-assert(wrapped.includes("go.skimresources.com"), "skimlinks wrap");
-assert(wrapped.includes("12345X"), "site id in wrap");
+const direct = monetizeProductUrl("https://www.nordstrom.com/s/belt");
+assert(direct === "https://www.nordstrom.com/s/belt", "non-awin stays direct");
+assert(!/skimresources|skimlinks/i.test(direct), "no third-party affiliate wrapper");
 const monetized = monetizeProductCard({ ...card, shopUrl: "https://www.nordstrom.com/s/belt" });
-assert(monetized.affiliateNetwork === "skimlinks", "card affiliate network");
-delete process.env.SKIMLINKS_SITE_ID;
+assert(monetized.shopUrl === "https://www.nordstrom.com/s/belt", "card shopUrl direct");
+assert(monetized.affiliateNetwork === "direct", "card affiliate network direct");
 
 // --- merge ---
 const merged = mergeWebCardsIntoCatalog({

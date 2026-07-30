@@ -53,12 +53,11 @@ When `SERPER_API_KEY` is set, the live stylist backfills **thin** Awin families 
 
 ```bash
 export SERPER_API_KEY=...          # from https://serper.dev
-export SKIMLINKS_SITE_ID=...       # optional — wraps non-Awin product URLs
 bash scripts/netlify-set-serper.sh
 npm run deploy:netlify
 ```
 
-Optional `SKIMLINKS_SITE_ID` monetizes Serper merchant links after Skimlinks publisher approval. Awin deep links are never rewritten.
+Serper merchant links are returned as direct product URLs. Awin deep links are never rewritten.
 
 ### AI outfit heroes (FASHN)
 

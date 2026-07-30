@@ -1,18 +1,9 @@
 /**
- * Monetize outbound product URLs.
- * Prefer existing Awin deep links; optionally wrap merchant URLs via Skimlinks or Sovrn
- * when publisher credentials are configured.
- *
- * Env (optional):
- *   SKIMLINKS_SITE_ID  — enables go.skimresources.com wrapper
- *   SOVRN_COMPARISON_API_KEY / SOVRN_PUBLISHER_ID — reserved for future create-link API
+ * Outbound product URLs for the stylist.
+ * Prefer existing Awin deep links; leave other merchant URLs as-is (direct).
  */
 function isAwinUrl(url) {
   return /awin1\.com|awin\.com|productserve\.com/i.test(String(url || ""));
-}
-
-function skimlinksConfigured() {
-  return Boolean(String(process.env.SKIMLINKS_SITE_ID || "").trim());
 }
 
 /**
@@ -24,38 +15,30 @@ function monetizeProductUrl(url, opts = {}) {
   const raw = String(url || "").trim();
   if (!raw) return raw;
   if (opts.preferAwin !== false && isAwinUrl(raw)) return raw;
-
-  const skimId = String(process.env.SKIMLINKS_SITE_ID || "").trim();
-  if (skimId) {
-    const encoded = encodeURIComponent(raw);
-    return `https://go.skimresources.com/?id=${encodeURIComponent(skimId)}&xcust=vestra&sref=wearvestra&url=${encoded}`;
-  }
-
-  // Sovrn Create Link requires authenticated API + site approval — leave direct until configured.
   return raw;
 }
 
 /**
- * Apply monetization to a catalog-shaped product card (mutates shopUrl/clickUrl).
+ * Normalize catalog-shaped product card URLs (mutates shopUrl/clickUrl when needed).
+ * Awin cards pass through unchanged; Serper/web cards keep direct merchant links.
  */
 function monetizeProductCard(card) {
   if (!card || typeof card !== "object") return card;
   if (card.source === "awin" || isAwinUrl(card.shopUrl) || isAwinUrl(card.clickUrl)) {
     return card;
   }
-  const wrapped = monetizeProductUrl(card.shopUrl || card.clickUrl || "");
-  if (!wrapped) return card;
+  const url = monetizeProductUrl(card.shopUrl || card.clickUrl || "");
+  if (!url) return card;
   return {
     ...card,
-    shopUrl: wrapped,
-    clickUrl: wrapped,
-    affiliateNetwork: skimlinksConfigured() ? "skimlinks" : "direct",
+    shopUrl: url,
+    clickUrl: url,
+    affiliateNetwork: card.affiliateNetwork || "direct",
   };
 }
 
 module.exports = {
   isAwinUrl,
-  skimlinksConfigured,
   monetizeProductUrl,
   monetizeProductCard,
 };

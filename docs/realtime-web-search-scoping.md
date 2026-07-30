@@ -25,27 +25,16 @@ Requirement: **$0 if unused that day** (Claude-like), with structured shopping f
 
 **Caveats (Serper):**
 - Credits expire after 6 months → size packs to ~1–2 quarters of expected volume.
-- Links are often Google Shopping / merchant URLs, **not** Awin deep links — monetization needs a separate wrapper (below).
+- Links are often Google Shopping / merchant URLs, **not** Awin deep links — prefer Awin catalog matches when close; otherwise use the direct merchant URL.
 - Confirm live sample response shapes for menswear queries before locking schema.
 
 ---
 
 ## 2. Link monetization (retailers outside Awin)
 
-| Network | Join cost | How it works | Commission cut | Covers non–individually-approved retailers? |
-|---|---|---|---|---|
-| **Sovrn Commerce** | **Free** to sign up | Site approval + install (JS / Create Link / API). Once approved, access to **tens of thousands** of merchants without per-brand applications. CPA + CPC; auto-routes to better payout when both apply. | Merchant rates vary; Sovrn is the network (you earn their published rates). Not a “25% of your cut” middleman like Skimlinks’ classic model. | **Yes** — once *your site* is approved, you inherit their merchant roster (unlike Awin per-program joins). |
-| **Skimlinks** | **Free** to join | Publisher domain approval; JS auto-wrap, Link Generator, or API. One contract → **~48.5k merchants / 50+ networks**. | Classic publisher split: Skimlinks keeps **~25%**, publisher **~75%** of the affiliate commission (industry-standard reporting). | **Yes** — monetizes outbound product links across their catalog without you joining each brand on Awin. |
+**Current:** Awin deep links when the item is in our affiliate catalog. Serper / web hits use the **direct merchant URL** (no third-party link wrapper).
 
-### Recommendation for Vestra
-Use **Skimlinks or Sovrn as a link wrapper** on real-time search outbound URLs (and optionally as a fallback when Awin has no program). Keep **Awin deep links** when the item is already in our affiliate catalog (higher take-rate, cleaner tracking).
-
-Practical pattern:
-1. Prefer Awin `clickUrl` when retailer/product is already in catalog.
-2. Else pass merchant URL through Skimlinks/Sovrn create-link / redirect API.
-3. Never promise commission on every Google Shopping hit — coverage is high but not 100%.
-
-Both require **publisher approval** (site review). Plan for that lead time before launch.
+Optional future networks (e.g. Sovrn) can be revisited later.
 
 ---
 
@@ -67,7 +56,7 @@ prompt
   → Normalize → style/formality/palette rank (reuse styleAttributes / formality helpers)
   → Prefer Awin catalog match when close; else attach live web product card
   → Existing outfit floor still requires shirt+trouser+shoe+belt shape
-  → Shop sheet: Awin link OR Skimlinks/Sovrn-wrapped merchant URL
+  → Shop sheet: Awin link OR direct merchant URL
 ```
 
 **Why hybrid:** preserves today’s snappy Awin path as default; live search fills gaps (shoes/belts/sunglasses/out-of-stock / style genres thin in feed).
@@ -113,9 +102,8 @@ Assumptions for **current / near-term Vestra traffic** (conservative product gue
 ## 5. Suggested decision checklist (before build)
 
 1. Approve **Serper** as primary (or Scrapingdog bake-off).
-2. Approve **Skimlinks or Sovrn** publisher application start (lead time).
-3. Confirm hybrid architecture + latency budget (search only when catalog thin).
-4. Keep soft Pro fair-use at **100** before turning search on for Pro.
-5. Spot-check 20 menswear queries for field quality (image HTTPS, price parse, retailer name, deep link usability).
+2. Confirm hybrid architecture + latency budget (search only when catalog thin).
+3. Keep soft Pro fair-use at **100** before turning search on for Pro.
+4. Spot-check 20 menswear queries for field quality (image HTTPS, price parse, retailer name, deep link usability).
 
-**Implemented.** Enable with `SERPER_API_KEY` (optional `SKIMLINKS_SITE_ID`).
+**Implemented.** Enable with `SERPER_API_KEY`.
